@@ -1,0 +1,666 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Simulacro TOEFL iBT</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Space+Grotesk:wght@500;600;700&display=swap" rel="stylesheet">
+<style>
+/* VOICE everyday study tool with exam-room calm; clear, exact, no decoration
+   IDEA the computer-based test console: status strip with section, timer and mode, one task at a time
+   PICTURE the live test screen itself: passage beside its questions, audio player, timed writing box
+   COLOUR white ground, black ink, cobalt strip, pale cobalt zones for passages; night #0a0d18
+   TYPE Space Grotesk 600 for headings and numbers + Inter for text
+   LAYOUT strip + tabs on top; passage | questions in two columns over 900px, one column on phones */
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#0a0d18);--ink:light-dark(#0b0d12,#e8ecf8);--mute:light-dark(#4a5068,#a3abc6);--zone:light-dark(#eef2ff,#131a33);--line:light-dark(#d3d9ee,#2a3358);--co:light-dark(#1240e0,#7d97ff);--coink:#ffffff;--ok:light-dark(#0a7d43,#4ad08a);--bad:light-dark(#c62a1c,#ff8a7c);--okbg:light-dark(#e3f6ec,#0f2a1d);--badbg:light-dark(#fdeceb,#331512);--warn:light-dark(#9a5b00,#ffc266)}
+:root[data-theme=light]{color-scheme:light}
+:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0}
+body{background:var(--bg);color:var(--ink);font:16px/1.55 Inter,system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3,.num{font-family:"Space Grotesk",Inter,sans-serif;letter-spacing:-.02em}
+h1{font-size:clamp(22px,3vw,28px);line-height:1.05;margin:0;font-weight:600}
+h2{font-size:clamp(26px,3.4vw,36px);line-height:1.05;margin:0 0 6px;font-weight:600;text-wrap:balance}
+h3{font-size:20px;line-height:1.2;margin:28px 0 10px;font-weight:600}
+p{margin:0 0 12px}
+.strip{background:#1240e0;color:var(--coink);padding:14px max(4vw,16px);display:flex;flex-wrap:wrap;gap:12px 20px;align-items:center;justify-content:space-between;position:sticky;top:0;z-index:5}
+.strip .sub{font-size:13px;opacity:.85}
+.ctl{display:flex;flex-wrap:wrap;gap:10px;align-items:center}
+.seg{display:inline-flex;border:1px solid rgba(255,255,255,.55);border-radius:8px;overflow:hidden}
+.seg button{background:transparent;color:#fff;border:0;padding:8px 14px;font:500 14px Inter,sans-serif;min-height:40px;cursor:pointer}
+.seg button[aria-pressed=true]{background:#fff;color:#1240e0}
+.clock{font:600 22px "Space Grotesk",sans-serif;font-variant-numeric:tabular-nums;min-width:5.2em;text-align:right;white-space:nowrap}
+.clock small{display:block;font:500 12px Inter,sans-serif;opacity:.85}
+.clock.low{color:#ffd84a}
+.tabs{display:flex;gap:4px;overflow-x:auto;border-bottom:1px solid var(--line);padding:0 max(4vw,16px);background:var(--bg)}
+.tabs a{flex:none;padding:12px 14px;color:var(--mute);text-decoration:none;font-weight:500;border-bottom:3px solid transparent;min-height:44px}
+.tabs a[aria-current=page]{color:var(--ink);border-color:var(--co)}
+.tabs a .dot{display:inline-block;width:8px;height:8px;border-radius:50%;background:var(--ok);margin-left:6px;vertical-align:middle}
+main{padding:24px max(4vw,16px) 64px;max-width:1240px;margin:0 auto}
+.lead{color:var(--mute);max-width:70ch}
+.grid4{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,250px),1fr));gap:14px;margin:20px 0}
+.card{border:1px solid var(--line);border-radius:10px;padding:18px;background:var(--bg)}
+.card.zone{background:var(--zone);border-color:transparent}
+.card h3{margin:0 0 6px}
+.card ul{margin:8px 0 0;padding-left:18px}
+.meta{font-size:14px;color:var(--mute)}
+.big{font:600 clamp(36px,5vw,52px)/1 "Space Grotesk",sans-serif}
+.btn{font:600 15px Inter,sans-serif;border-radius:8px;border:1px solid var(--line);background:var(--bg);color:var(--ink);padding:10px 16px;min-height:44px;cursor:pointer}
+.btn:hover{border-color:var(--co)}
+.btn.pri{background:var(--co);border-color:var(--co);color:var(--bg)}
+.btn:disabled{opacity:.5;cursor:not-allowed}
+.btn:focus-visible,.tabs a:focus-visible,input:focus-visible,textarea:focus-visible,select:focus-visible,.chip:focus-visible,.seg button:focus-visible{outline:3px solid var(--co);outline-offset:2px}
+.row{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin:14px 0}
+.task{border-top:1px solid var(--line);padding-top:8px;margin-top:28px}
+.tag{font-size:13px;color:var(--mute);margin:0 0 4px}
+.two{display:grid;gap:20px}
+@media(min-width:900px){.two{grid-template-columns:minmax(0,1.05fr) minmax(0,1fr);align-items:start}.two .passage{position:sticky;top:96px}}
+.passage{background:var(--zone);border-radius:10px;padding:18px 20px}
+.passage h4{margin:0 0 8px;font:600 17px "Space Grotesk",sans-serif}
+.chat p{margin:0 0 8px}
+.chat b{font-weight:600}
+.q{margin:0 0 18px}
+.q .stem{font-weight:500;margin-bottom:8px}
+.opt{display:flex;gap:10px;align-items:flex-start;padding:9px 12px;border:1px solid var(--line);border-radius:8px;margin:6px 0;cursor:pointer;min-height:44px}
+.opt input{margin-top:4px;width:18px;height:18px;flex:none;accent-color:var(--co)}
+.opt.right{background:var(--okbg);border-color:var(--ok)}
+.opt.wrong{background:var(--badbg);border-color:var(--bad)}
+.exp{font-size:14px;color:var(--mute);margin-top:6px;padding-left:12px;border-left:3px solid var(--line)}
+.ctw{line-height:2.3}
+.ctw .gap{white-space:nowrap}
+.ctw input{font:16px Inter,sans-serif;border:0;border-bottom:2px solid var(--co);background:transparent;color:var(--ink);padding:0 2px;margin:0 1px}
+.ctw input.right{border-color:var(--ok);color:var(--ok)}
+.ctw input.wrong{border-color:var(--bad);color:var(--bad)}
+.fix{font-size:13px;color:var(--ok);margin-left:2px}
+.audio{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin:8px 0 12px}
+.wave{display:inline-flex;gap:3px;align-items:center;height:22px;visibility:hidden}
+.speaking .wave{visibility:visible}
+.wave i{display:block;width:4px;height:6px;background:var(--co);border-radius:2px}
+.speaking .wave i{animation:w .9s ease-in-out infinite}
+.speaking .wave i:nth-child(2){animation-delay:.15s}.speaking .wave i:nth-child(3){animation-delay:.3s}.speaking .wave i:nth-child(4){animation-delay:.45s}
+@keyframes w{50%{height:22px}}
+@media(prefers-reduced-motion:reduce){.speaking .wave i{animation:none;height:14px}}
+.trans{font-size:14px;background:var(--zone);border-radius:8px;padding:10px 12px;margin:6px 0 10px}
+.note{font-size:14px;color:var(--mute)}
+.warn{color:var(--warn)}
+.bas{border:1px solid var(--line);border-radius:10px;padding:14px;margin:0 0 14px}
+.bas .ctx{margin:0 0 8px}
+.line{min-height:52px;border-bottom:2px dashed var(--line);display:flex;flex-wrap:wrap;gap:8px;align-items:center;padding:6px 0;margin-bottom:10px}
+.bank{display:flex;flex-wrap:wrap;gap:8px}
+.chip{font:500 15px Inter,sans-serif;border:1px solid var(--co);color:var(--ink);background:var(--zone);border-radius:6px;padding:8px 12px;min-height:40px;cursor:pointer}
+.line .chip{background:var(--co);color:var(--bg)}
+.bas.right{border-color:var(--ok);background:var(--okbg)}
+.bas.wrong{border-color:var(--bad);background:var(--badbg)}
+.prompt{background:var(--zone);border-radius:10px;padding:18px 20px}
+.prompt ul{margin:8px 0 0;padding-left:20px}
+.post{border-left:3px solid var(--co);padding:4px 0 4px 14px;margin:12px 0}
+.post b{display:block;font-weight:600}
+textarea{width:100%;min-height:260px;font:16px/1.6 Inter,sans-serif;color:var(--ink);background:var(--bg);border:1px solid var(--line);border-radius:10px;padding:14px;resize:vertical}
+textarea:disabled{background:var(--zone)}
+select{font:16px Inter,sans-serif;padding:8px 10px;border-radius:8px;border:1px solid var(--line);background:var(--bg);color:var(--ink);min-height:44px}
+.wc{font-variant-numeric:tabular-nums;font-weight:600}
+.tclock{font:600 20px "Space Grotesk",sans-serif;font-variant-numeric:tabular-nums;white-space:nowrap}
+.fb{border:1px solid var(--line);border-radius:10px;padding:18px;margin-top:16px}
+.score{display:flex;gap:16px;align-items:center;flex-wrap:wrap}
+.score .big{color:var(--co)}
+.scroll{overflow-x:auto}
+table{border-collapse:collapse;width:100%;font-size:15px}
+th,td{text-align:left;padding:8px 10px;border-bottom:1px solid var(--line);vertical-align:top}
+th{font-weight:600;font-size:14px;color:var(--mute)}
+td.n{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
+.bad{color:var(--bad)}.ok{color:var(--ok)}
+.improved{white-space:pre-wrap;background:var(--zone);border-radius:8px;padding:12px 14px}
+.lr{display:grid;grid-template-columns:auto minmax(0,1fr);gap:4px 14px;align-items:center;border-bottom:1px solid var(--line);padding:10px 0}
+.lr .n{font:600 18px "Space Grotesk",sans-serif;color:var(--co)}
+.live{font-size:14px;color:var(--mute);font-style:italic}
+.hidden{display:none!important}
+.bands{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,180px),1fr));gap:12px;margin:16px 0}
+.bands .card .big{margin:6px 0}
+@media(max-width:600px){table{font-size:13px}th,td{padding:6px 4px}.strip{padding:10px 16px;gap:8px}.strip h1{font-size:18px}.strip .sub{display:none}.ctl{width:100%;justify-content:space-between;flex-wrap:nowrap}.seg button{padding:6px 10px;font-size:13px}.clock{font-size:18px;min-width:0}.two .passage{position:static}}
+</style>
+</head>
+<body>
+<header class="strip">
+  <div><h1>Simulacro TOEFL iBT</h1><div class="sub">Formato 2026 · Reading, Listening, Writing, Speaking</div></div>
+  <div class="ctl">
+    <div class="seg" role="group" aria-label="Modo">
+      <button id="m-exam" aria-pressed="true">Modo examen</button>
+      <button id="m-prac" aria-pressed="false">Modo práctica</button>
+    </div>
+    <div class="clock" id="clock" aria-live="off">--:--<small id="clockLbl">Sin cronómetro</small></div>
+  </div>
+</header>
+<nav class="tabs" id="tabs">
+  <a href="#inicio" data-v="inicio">Inicio</a>
+  <a href="#reading" data-v="reading">Reading</a>
+  <a href="#listening" data-v="listening">Listening</a>
+  <a href="#writing" data-v="writing">Writing</a>
+  <a href="#speaking" data-v="speaking">Speaking</a>
+  <a href="#resultados" data-v="resultados">Resultados</a>
+</nav>
+<main>
+<section id="v-inicio">
+  <h2>Practica las cuatro secciones con tiempos reales</h2>
+  <p class="lead">Haz las secciones en el orden del examen o elige una sola. En <b>modo examen</b> cada audio suena una vez y el tiempo bloquea tus respuestas. En <b>modo práctica</b> puedes repetir audios y ver transcripciones.</p>
+  <div class="grid4">
+    <div class="card zone"><h3>Reading</h3><div class="meta">32 ítems · 20 min</div><ul><li>Complete the Words ×2</li><li>Read in Daily Life ×3</li><li>Academic Passage ×1</li></ul></div>
+    <div class="card zone"><h3>Listening</h3><div class="meta">18 ítems · 15 min</div><ul><li>Choose a Response ×8</li><li>Conversation ×2</li><li>Announcement ×1</li><li>Academic Talk ×1</li></ul></div>
+    <div class="card zone"><h3>Writing</h3><div class="meta">12 ítems · ~23 min · corrección automática</div><ul><li>Build a Sentence ×10 (6 min)</li><li>Write an Email (7 min)</li><li>Academic Discussion (10 min)</li></ul></div>
+    <div class="card zone"><h3>Speaking</h3><div class="meta">11 ítems · ~8 min</div><ul><li>Listen and Repeat ×7</li><li>Take an Interview ×4 (45 s)</li></ul></div>
+  </div>
+  <div class="row"><a class="btn pri" href="#reading" style="text-decoration:none;display:inline-flex;align-items:center">Empezar por Reading</a><a class="btn" href="#writing" style="text-decoration:none;display:inline-flex;align-items:center">Ir directo a Writing</a></div>
+  <div class="card" style="margin-top:20px">
+    <h3 style="margin-top:0">Antes de empezar</h3>
+    <p id="capAudio" class="note">Audio: comprobando…</p>
+    <p id="capMic" class="note">Micrófono para Speaking: comprobando…</p>
+    <p id="capAI" class="note">Corrección automática: comprobando…</p>
+    <p class="note">Los puntajes son una estimación orientativa en la escala 1–6, no un puntaje oficial de ETS. Todo el contenido es original y de práctica. Para predecir mejor tu puntaje, complementa con el test gratuito oficial de ETS (TOEFL TestReady).</p>
+  </div>
+</section>
+<section id="v-reading" class="hidden"></section>
+<section id="v-listening" class="hidden"></section>
+<section id="v-writing" class="hidden"></section>
+<section id="v-speaking" class="hidden"></section>
+<section id="v-resultados" class="hidden"></section>
+</main>
+<script>
+{
+/* ---------- datos ---------- */
+const READ = {
+  ctw: [
+    { first: "Volcanoes form where molten rock reaches the surface of the Earth.",
+      text: "Most {of} them {are} found {along} the {edges} of {tectonic} plates, {where} the {crust} is {either} pulling {apart} or {pushing} together. When pressure builds up beneath the surface, gas and magma can escape violently." },
+    { first: "Sleep plays a central role in how the brain stores new information.",
+      text: "During {deep} sleep, {the} brain {replays} experiences {from} the {day} and {strengthens} the {connections} between {neurons}. Students {who} sleep {well} after studying often remember more than those who stay awake all night." }
+  ],
+  daily: [
+    { title: "Notice", body: ["MAIN LIBRARY: HOLIDAY HOURS", "From December 20 to January 6, the Main Library will be open from 9:00 a.m. to 5:00 p.m., Monday through Friday. The building will be closed on weekends and on January 1.", "Study rooms cannot be reserved during this period. Books borrowed after December 15 are due on January 13.", "Need help? Chat with a librarian online any weekday."],
+      qs: [
+        { q: "What is the main purpose of the notice?", o: ["To announce new rules for borrowing books", "To inform users about a temporary schedule", "To advertise online research services", "To explain why the library will close permanently"], a: 1, e: "Informa un horario especial (holiday hours) por un periodo limitado." },
+        { q: "What can be inferred about the study rooms?", o: ["They will be renovated during the holidays.", "They can be used only on weekends.", "They can normally be reserved.", "They will be moved to another building."], a: 2, e: "Si no se pueden reservar «durante este periodo», se infiere que normalmente sí." },
+        { q: "A student borrows a book on December 18. When is it due?", o: ["December 20", "January 1", "January 6", "January 13"], a: 3, e: "Los libros prestados después del 15 de diciembre vencen el 13 de enero." }
+      ] },
+    { title: "Text messages", chat: [["Maya", "4:12 PM", "Are you still coming to the study group tonight?"], ["Leo", "4:15 PM", "Yes, but I might be 20 min late. My lab ran over."], ["Maya", "4:16 PM", "No worries. We moved it to Room 214 btw. 108 was taken."], ["Leo", "4:17 PM", "Got it. Should I bring anything?"], ["Maya", "4:18 PM", "Just your notes from Tuesday's lecture. Mine are a mess, lol."]],
+      qs: [
+        { q: "Why will Leo be late?", o: ["He has to finish work in a lab.", "He forgot about the meeting.", "He is waiting for a bus.", "He has to print his notes."], a: 0, e: "«My lab ran over» = el laboratorio duró más de lo previsto." },
+        { q: "What does Maya imply about her notes?", o: ["She lost them.", "They are disorganized.", "She will share them with Leo.", "They are from the wrong lecture."], a: 1, e: "«Mine are a mess» = mis apuntes están desordenados; por eso pide los de Leo." }
+      ] },
+    { title: "Email", body: ["Subject: Part-time Lab Assistant Wanted", "The Department of Biology is hiring two students to help prepare materials for first-year lab sessions. Duties include setting up equipment, labeling samples, and cleaning workstations.", "Applicants must be available on Tuesday and Thursday mornings and must have completed Introduction to Biology. Previous lab experience is helpful but not required.", "To apply, send a short cover letter to the department office by October 10."],
+      qs: [
+        { q: "What is one requirement for the job?", o: ["Previous lab experience", "Completion of a specific course", "Availability on weekends", "A recommendation letter"], a: 1, e: "Exige haber completado Introduction to Biology; la experiencia es opcional." },
+        { q: "What will the assistants NOT be asked to do?", o: ["Clean workstations", "Set up equipment", "Teach first-year students", "Label samples"], a: 2, e: "Las tareas son preparar equipos, etiquetar y limpiar. Enseñar no aparece." }
+      ] }
+  ],
+  acad: { title: "Urban Heat Islands",
+    paras: ["Cities are often several degrees warmer than the countryside around them, a phenomenon known as the urban heat island effect. The main cause is the replacement of vegetation with materials such as asphalt and concrete. These surfaces absorb sunlight during the day and release the stored heat slowly at night, which is why the temperature difference between cities and rural areas is often greatest after sunset.",
+      "Human activity adds to the problem. Cars, air conditioners, and factories all release waste heat directly into the air. In addition, tall buildings can block the wind, preventing warm air from escaping.",
+      "The consequences are not merely uncomfortable. Higher temperatures increase energy demand for cooling, worsen air pollution, and can be dangerous for elderly residents during heat waves. Fortunately, cities can reduce the effect. Planting trees provides shade and cools the air through the evaporation of water from leaves. Some cities have also introduced \"cool roofs,\" which are painted with reflective materials that send sunlight back into the atmosphere instead of absorbing it."],
+    qs: [
+      { q: "What is the passage mainly about?", o: ["Why rural areas are becoming warmer", "The causes, effects, and possible solutions of higher urban temperatures", "How air conditioners were invented", "The history of construction materials"], a: 1, e: "Explica causas (materiales, actividad humana), efectos y soluciones." },
+      { q: "According to the passage, why is the temperature difference often greatest at night?", o: ["People drive more at night.", "Asphalt and concrete release stored heat slowly.", "The wind is stronger after sunset.", "Trees stop evaporating water."], a: 1, e: "Los materiales liberan despacio el calor que absorbieron de día." },
+      { q: "The word \"merely\" in paragraph 3 is closest in meaning to", o: ["only", "rarely", "never", "mainly"], a: 0, e: "«Merely» = solamente: las consecuencias no son solo incómodas." },
+      { q: "What can be inferred about tall buildings?", o: ["They reflect sunlight into the atmosphere.", "They reduce air pollution.", "They can make it harder for a city to cool down.", "They are mainly found in rural areas."], a: 2, e: "Bloquean el viento e impiden que el aire caliente salga." },
+      { q: "Why does the author mention \"cool roofs\"?", o: ["To give an example of a way to reduce urban heat", "To criticize the cost of new buildings", "To explain how heat waves begin", "To compare cities with the countryside"], a: 0, e: "Es un ejemplo de solución contra el calor urbano." }
+    ] }
+};
+const V = { W: "airy", M: "rounded", N: "glassy", A: "buttery" };
+const LIST = {
+  cr: [
+    { t: "Didn't you say the seminar was moved to Thursday?", o: ["Yes, but they changed it back to Wednesday.", "I've never been to a seminar.", "Thursday is my favorite day.", "The room is on the second floor."], a: 0, e: "Responde a la duda sobre el cambio de fecha. Las demás no conectan." },
+    { t: "Would you mind closing the window? It's getting cold.", o: ["Yes, I mind the cold weather.", "Not at all. I'll do it right now.", "The window was installed last year.", "I closed my account yesterday."], a: 1, e: "«Would you mind…?» se acepta con «Not at all». Trampa: «Yes, I mind»." },
+    { t: "How about grabbing lunch before the lab?", o: ["The lab report is due Friday.", "I grabbed it from the shelf.", "Good idea. I'm starving.", "About two hours, I think."], a: 2, e: "«How about…?» es una sugerencia; la respuesta la acepta." },
+    { t: "Why wasn't Professor Kim at the meeting?", o: ["The meeting was very productive.", "She had another appointment.", "Yes, she was there.", "In the conference room."], a: 1, e: "«Why…?» pide una razón." },
+    { t: "I can't find my student ID anywhere.", o: ["Did you check your backpack?", "My ID number is very long.", "Students usually find jobs on campus.", "I'll find it interesting."], a: 0, e: "Ante un problema, lo natural es sugerir una solución." },
+    { t: "Are you taking statistics this semester or next?", o: ["Statistics are very useful numbers.", "The semester starts in August.", "Yes, I am.", "I've already taken it, actually."], a: 3, e: "Pregunta de opción (this or next): «Yes, I am» no responde nada." },
+    { t: "The printer on the third floor is out of paper again.", o: ["Paper is made from trees.", "I'll let the front desk know.", "The third floor has great views.", "I printed my essay twice."], a: 1, e: "Respuesta natural a un problema: avisar a quien lo resuelve." },
+    { t: "You've been working on that essay for hours.", o: ["I know. I just can't get the conclusion right.", "Hours are longer in summer.", "I'll work there next summer.", "Yes, we work on the farm."], a: 0, e: "El comentario implica que lleva mucho tiempo; la respuesta explica por qué." }
+  ],
+  conv: [
+    { lines: [["W", "Hey, Sam, are you going to the career fair tomorrow?"], ["M", "I was planning to, but I just realized I don't have an updated résumé."], ["W", "The writing center reviews résumés. They're open until six today."], ["M", "Really? I thought they only helped with essays."], ["W", "Nope, they do cover letters and résumés too. I went last week, and they caught a bunch of formatting issues."], ["M", "Great. I'll head over there right after this class."]],
+      qs: [
+        { q: "What is the man's problem?", o: ["He missed the career fair.", "His résumé is not up to date.", "He can't find the writing center.", "He has too many classes."], a: 1, e: "Dice que no tiene un résumé actualizado." },
+        { q: "What will the man probably do next?", o: ["Skip the career fair", "Go to the writing center after class", "Write an essay for his class", "Ask the woman to edit his résumé"], a: 1, e: "«I'll head over there right after this class.»" }
+      ] },
+    { lines: [["M", "Excuse me, I'm looking for the chemistry stockroom. I was told it's in this building."], ["W", "It used to be, but it moved to the new science complex over the summer."], ["M", "Oh no. I need to pick up safety goggles before my lab at two."], ["W", "Actually, the bookstore downstairs sells goggles, and it's a lot closer."], ["M", "That would save me a long walk. Thanks!"]],
+      qs: [
+        { q: "Why did the man come to the building?", o: ["To attend a chemistry lab", "To find the chemistry stockroom", "To buy books", "To meet the woman"], a: 1, e: "Busca el «chemistry stockroom»." },
+        { q: "What does the woman suggest?", o: ["Taking a bus to the science complex", "Buying goggles at the bookstore", "Skipping the lab", "Borrowing her goggles"], a: 1, e: "La librería de abajo vende gafas y está más cerca." }
+      ] }
+  ],
+  ann: { lines: [["A", "Attention, students. Tomorrow's guest lecture by Doctor Elena Ruiz on renewable energy has been moved from Hall B to the main auditorium because of high demand. The talk will still begin at 4 p.m. Seating is first come, first served, so please arrive early. The lecture will also be recorded and posted on the department website by Friday."]],
+    qs: [
+      { q: "What is the main purpose of the announcement?", o: ["To cancel a lecture", "To announce a change of location", "To introduce a new professor", "To explain a website problem"], a: 1, e: "La charla pasa de Hall B al auditorio principal." },
+      { q: "What can students do if they cannot attend?", o: ["Reserve a seat for Friday", "Watch a recording later", "Attend a second session", "Email Dr. Ruiz for notes"], a: 1, e: "Se grabará y publicará en la web del departamento." }
+    ] },
+  talk: { lines: [["N", "Have you ever noticed that a song you didn't like at first starts to grow on you after you hear it a few times on the radio? Psychologists call this the mere exposure effect. In the 1960s, the researcher Robert Zajonc showed people unfamiliar symbols, such as Chinese characters, to participants who couldn't read Chinese. Some symbols appeared only once, and others appeared many times. Later, participants rated the symbols they had seen more often as more pleasant. Later studies found this happens even when people don't remember seeing the images. So familiarity alone seems to increase liking. Why? One explanation is that familiar things are easier for the brain to process, and we interpret that ease as a positive feeling. Advertisers, of course, take advantage of this, which is why the same commercial is repeated so often. But there's a limit. If exposure continues for too long, people get bored, and liking can actually decrease."]],
+    qs: [
+      { q: "What is the talk mainly about?", o: ["How advertisers write songs", "A tendency to prefer things we have encountered before", "Problems with learning Chinese", "Why people get bored of the radio"], a: 1, e: "El tema es el «mere exposure effect»: preferir lo familiar." },
+      { q: "Why does the speaker mention a song on the radio?", o: ["To introduce the concept with a familiar experience", "To criticize popular music", "To describe Zajonc's experiment", "To explain how memory works"], a: 0, e: "Usa una experiencia cotidiana para introducir el concepto." },
+      { q: "According to the speaker, what did participants in the study do?", o: ["They learned to read Chinese characters.", "They rated symbols seen more often as more pleasant.", "They remembered every symbol they saw.", "They created their own advertisements."], a: 1, e: "Calificaron como más agradables los símbolos vistos más veces." },
+      { q: "What does the speaker say about too much exposure?", o: ["It always increases liking.", "It improves memory.", "It can reduce liking.", "It makes processing harder."], a: 2, e: "Produce aburrimiento y el agrado puede bajar." }
+    ] }
+};
+const BAS = [
+  { c: "Why did you leave the party so early?", p: ["I", "had to", "finish", "a project", "that", "was due", "the next morning"], end: "." },
+  { c: "I need to get to the airport tomorrow.", p: ["do you know", "what time", "the shuttle", "leaves"], end: "?" },
+  { c: "How was your internship?", p: ["it was", "the most", "useful experience", "I have", "ever had"], end: "." },
+  { c: "Is the assignment difficult?", p: ["it isn't", "as hard", "as", "I", "expected"], end: "." },
+  { c: "Where should we meet?", p: ["let's meet", "in front of", "the library", "at noon"], end: ".", alt: ["let's meet at noon in front of the library"] },
+  { c: "Did you hear about the new policy?", p: ["yes,", "students", "are", "no longer", "allowed", "to eat", "in the lab"], end: "." },
+  { c: "What did the professor ask you?", p: ["she asked me", "why", "I", "had chosen", "this topic"], end: "." },
+  { c: "Can you help me with my presentation?", p: ["I'd be happy", "to help", "if", "you", "send me", "the slides", "tonight"], end: ".", alt: ["if you send me the slides tonight i'd be happy to help"] },
+  { c: "Have you ever been to Canada?", p: ["no, but", "I", "have always", "wanted", "to visit", "Vancouver"], end: "." },
+  { c: "Why is the cafeteria so crowded?", p: ["most students", "eat there", "because", "the food", "is", "cheap"], end: "." }
+];
+const EMAILS = [
+  { to: "Dr. Patel", sit: "You are taking an online course in environmental science. Yesterday, the course website crashed while you were submitting your final project, and you are not sure whether it was received.", task: "Write an email to your professor, Dr. Patel.", b: ["Tell her what you have enjoyed about the course.", "Describe the problem you experienced.", "Ask what you should do about your submission."] },
+  { to: "Jordan", sit: "Your friend Jordan is visiting your city next month for the first time and has asked you for advice.", task: "Write an email to Jordan.", b: ["Recommend a place to visit.", "Suggest a local dish to try.", "Offer to meet during the visit."] },
+  { to: "Mr. Torres", sit: "You work part-time at the campus café. The manager, Mr. Torres, has asked employees for ideas to reduce waste.", task: "Write an email to Mr. Torres.", b: ["Describe a type of waste you have noticed.", "Propose a solution.", "Explain how the solution would benefit the café."] }
+];
+const DISCS = [
+  { prof: "Dr. Martin", pq: "Next week we'll discuss transportation policy. Some cities, such as Luxembourg, have made public transportation completely free. Supporters say this reduces traffic and pollution, while critics argue that the money could be spent in better ways. What do you think: should cities make public transportation free for everyone? Why or why not?",
+    s: [["Ana", "I think free public transportation is a great idea. If buses and trains cost nothing, more people will leave their cars at home. That means less traffic and cleaner air, which benefits everyone in the city."], ["Ben", "I disagree. Running a transit system is very expensive, and someone has to pay for it. I'd rather keep a small fare and use the money to make buses more frequent and reliable. People care more about quality than price."]] },
+  { prof: "Dr. Okafor", pq: "Many universities require students to take courses outside their major, such as an engineering student taking a philosophy class. Some people believe this creates more well-rounded graduates, while others think it wastes time and money. Should universities require all students to take courses outside their major? Why or why not?",
+    s: [["Priya", "Yes, I think these requirements are valuable. Employers want people who can communicate and think creatively, not just technical experts. A history or art class can teach you to look at problems from a different angle."], ["Tom", "I don't agree. University is expensive, and students should focus on the skills they need for their careers. If someone is interested in philosophy, they can take a class voluntarily, but it shouldn't be required."]] },
+  { prof: "Dr. Lindqvist", pq: "AI tools such as chatbots can now explain concepts, summarize readings, and even write essays. Some instructors have banned them, while others encourage students to use them. Should students be allowed to use AI tools to help with their homework? Why or why not?",
+    s: [["Lucas", "I think students should be allowed to use AI, but with clear rules. These tools will be part of every job in the future, so it makes sense to learn how to use them responsibly while we're in school."], ["Emma", "I'm against it. Homework is supposed to help us practice, and if an AI does the hard thinking for us, we don't actually learn anything. It also makes it hard for teachers to know what we really understand."]] }
+];
+const LR = { sc: "You are a new volunteer at the campus museum. Listen to your supervisor and repeat what she says.",
+  s: ["Welcome to the museum.", "Please sign in at the front desk.", "Visitors must leave their backpacks in the lockers.", "The dinosaur exhibit is on the second floor, next to the gift shop.", "If a visitor asks a question you can't answer, call a staff member.", "Remember that photographs are allowed, but flash photography is strictly prohibited.", "At the end of your shift, return your badge to the office so we can prepare it for the next volunteer."],
+  t: [8, 8, 9, 10, 11, 12, 12] };
+const IV = { sc: "You are taking part in a university research study about study habits. An interviewer will ask you four questions. You have 45 seconds to answer each one.",
+  q: ["Can you tell me about where and when you usually study?", "Describe a time when you had to prepare for an important exam. What did you do?", "Some people prefer studying alone, while others prefer studying in groups. Which do you prefer, and why?", "Some universities are thinking about replacing final exams with long-term projects. Do you think this is a good idea? Why or why not?"] };
+
+/* ---------- estado ---------- */
+const S = { mode: "exam", played: {}, r: { started: false, done: false, raw: 0 }, l: { started: false, done: false, raw: 0 },
+  w: { basStarted: false, basDone: false, bas: BAS.map(() => []), basRaw: null, e: { i: 0, text: "", on: false, done: false, score: null }, d: { i: 0, text: "", on: false, done: false, score: null } },
+  s: { lr: LR.s.map(() => ({ text: "", score: null })), iv: IV.q.map(() => ({ text: "", score: null })) } };
+let tts = null, dict = null, sample = null;
+
+/* ---------- utilidades ---------- */
+const $ = (s, r = document) => r.querySelector(s);
+const esc = s => String(s).replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+const L = "ABCD";
+const words = t => t.trim().split(/\s+/).filter(Boolean).length;
+const norm = t => t.toLowerCase().replace(/[’]/g, "'").replace(/[^a-z0-9' ]+/g, " ").replace(/\s+/g, " ").trim();
+const fmt = s => { s = Math.max(0, Math.ceil(s)); return Math.floor(s / 60) + ":" + String(s % 60).padStart(2, "0"); };
+function band(p) { const t = [[.95, 6], [.88, 5.5], [.8, 5], [.72, 4.5], [.63, 4], [.54, 3.5], [.45, 3], [.35, 2.5], [.25, 2], [.15, 1.5]]; for (const [x, b] of t) if (p >= x) return b; return 1; }
+function cefr(b) { return b >= 6 ? "C2" : b >= 5 ? "C1" : b >= 4 ? "B2" : b >= 3 ? "B1" : b >= 2 ? "A2" : "A1"; }
+function shuf(a, seed) { const r = a.map((x, i) => i); let s = seed * 9301 + 49297; for (let i = r.length - 1; i > 0; i--) { s = (s * 16807) % 2147483647; const j = s % (i + 1); [r[i], r[j]] = [r[j], r[i]]; } if (r.every((x, i) => x === i)) r.push(r.shift()); return r; }
+function lcs(a, b) { const m = a.length, n = b.length, d = Array.from({ length: m + 1 }, () => new Array(n + 1).fill(0)); for (let i = 1; i <= m; i++) for (let j = 1; j <= n; j++) d[i][j] = a[i - 1] === b[j - 1] ? d[i - 1][j - 1] + 1 : Math.max(d[i - 1][j], d[i][j - 1]); return d[m][n]; }
+function lrScore(target, said) { const a = norm(target).split(" "), b = norm(said).split(" ").filter(Boolean); if (!b.length) return 0; const k = lcs(a, b), r = (2 * k) / (a.length + b.length); return r >= .97 ? 5 : r >= .85 ? 4 : r >= .65 ? 3 : r >= .45 ? 2 : r > .1 ? 1 : 0; }
+function hist(sec, b) { try { const h = JSON.parse(localStorage.getItem("toefl-sim-hist") || "[]"); h.unshift({ d: new Date().toISOString().slice(0, 10), s: sec, b }); localStorage.setItem("toefl-sim-hist", JSON.stringify(h.slice(0, 30))); } catch (e) {} }
+function getHist() { try { return JSON.parse(localStorage.getItem("toefl-sim-hist") || "[]"); } catch (e) { return []; } }
+function parseJSON(t) { const m = String(t).match(/\{[\s\S]*\}/); if (!m) throw new Error("sin JSON"); return JSON.parse(m[0]); }
+
+/* ---------- cronómetro ---------- */
+let timer = null;
+function startTimer(label, secs, onEnd, el) {
+  stopTimer(); const end = Date.now() + secs * 1000;
+  timer = { label, end, onEnd, el, iv: setInterval(tick, 250) }; tick();
+}
+function tick() {
+  if (!timer) return; const left = (timer.end - Date.now()) / 1000;
+  const c = $("#clock"); c.firstChild.nodeValue = fmt(left); $("#clockLbl").textContent = timer.label; c.classList.toggle("low", left < 60);
+  if (timer.el) timer.el.textContent = fmt(left);
+  if (left <= 0) { const f = timer.onEnd; stopTimer(); f && f(); }
+}
+function stopTimer() { if (timer) clearInterval(timer.iv); timer = null; const c = $("#clock"); c.firstChild.nodeValue = "--:--"; c.classList.remove("low"); $("#clockLbl").textContent = "Sin cronómetro"; }
+
+/* ---------- audio ---------- */
+function fallbackSay(lines) {
+  return new Promise((res, rej) => {
+    const ss = window.speechSynthesis; if (!ss) return rej({ code: "none" });
+    const vs = ss.getVoices().filter(v => /^en/i.test(v.lang)); let i = 0;
+    const order = ["buttery", "airy", "glassy", "rounded"];
+    const next = () => { if (i >= lines.length) return res(); const l = lines[i++]; const u = new SpeechSynthesisUtterance(l.text); u.lang = "en-US"; u.rate = .95; if (vs.length) u.voice = vs[order.indexOf(l.voice) % vs.length] || vs[0]; u.onend = next; u.onerror = next; ss.speak(u); };
+    ss.cancel(); next();
+  });
+}
+function say(lines) {
+  const L2 = lines.map(([who, text]) => ({ text, voice: V[who] || "buttery", language: "en" }));
+  if (tts) return tts.speak(L2.length === 1 ? L2[0].text : L2, L2.length === 1 ? { voice: L2[0].voice, language: "en" } : undefined);
+  return fallbackSay(L2);
+}
+function audioBtn(id, label) { return `<div class="audio" id="au-${id}"><button class="btn pri" data-play="${id}">${label || "Escuchar audio"}</button><span class="wave" aria-hidden="true"><i></i><i></i><i></i><i></i></span><span class="note" id="aus-${id}"></span><button class="btn hidden" data-tr="${id}">Ver transcripción</button></div>`; }
+const canReplay = id => S.mode !== "exam" || (S.l.done && /^(cr|cv|an|tk)/.test(id));
+async function play(id, lines, onDone) {
+  const box = $("#au-" + id), b = box.querySelector("button"), st = $("#aus-" + id);
+  if (S.played[id] && !canReplay(id)) return;
+  S.played[id] = true; b.disabled = true; box.classList.add("speaking"); st.textContent = "Reproduciendo…";
+  try { await say(lines); st.textContent = canReplay(id) ? "" : "Audio reproducido (una sola vez)."; }
+  catch (e) { st.textContent = "No se pudo reproducir el audio. Lee la transcripción."; const t = $("#tr-" + id); if (t) t.classList.remove("hidden"); }
+  box.classList.remove("speaking");
+  if (canReplay(id)) { b.disabled = false; b.textContent = "Volver a escuchar"; if ($("#tr-" + id)) box.querySelector("[data-tr]").classList.remove("hidden"); } else b.textContent = "Audio usado";
+  onDone && onDone();
+}
+document.addEventListener("click", e => { const t = e.target.closest("[data-tr]"); if (!t) return; const tr = $("#tr-" + t.dataset.tr); if (tr) { tr.classList.toggle("hidden"); t.textContent = tr.classList.contains("hidden") ? "Ver transcripción" : "Ocultar transcripción"; } });
+
+/* ---------- preguntas de opción múltiple ---------- */
+function mcq(name, q, n) {
+  return `<div class="q" data-q="${name}"><div class="stem">${n}. ${esc(q.q)}</div>${q.o.map((o, i) => `<label class="opt"><input type="radio" name="${name}" value="${i}"><span>${L[i]}. ${esc(o)}</span></label>`).join("")}<div class="exp hidden">${esc(q.e)}</div></div>`;
+}
+function gradeMcq(root, name, q) {
+  const box = root.querySelector(`[data-q="${name}"]`), pick = box.querySelector("input:checked");
+  const v = pick ? +pick.value : -1;
+  box.querySelectorAll(".opt").forEach((o, i) => { o.querySelector("input").disabled = true; if (i === q.a) o.classList.add("right"); else if (i === v) o.classList.add("wrong"); });
+  box.querySelector(".exp").classList.remove("hidden");
+  return v === q.a ? 1 : 0;
+}
+
+/* ---------- READING ---------- */
+function renderReading() {
+  const v = $("#v-reading");
+  let n = 0;
+  const ctw = READ.ctw.map((c, k) => {
+    let j = 0;
+    const body = esc(c.text).replace(/\{(\w+)\}/g, (m, w) => { const s = Math.floor(w.length / 2); const id = `ctw${k}-${j++}`; return `<span class="gap">${w.slice(0, s)}<input id="${id}" data-ans="${w.slice(s)}" maxlength="${w.length - s}" size="${w.length - s + 1}" autocomplete="off" autocapitalize="off" spellcheck="false" aria-label="letras que faltan"></span>`; });
+    return `<div class="task"><p class="tag">Complete the Words · ${k + 1} de 2</p><p>Escribe las letras que faltan en cada palabra.</p><div class="passage ctw"><p>${esc(c.first)} ${body}</p></div></div>`;
+  }).join("");
+  const daily = READ.daily.map((d, k) => {
+    const txt = d.chat ? `<div class="chat">${d.chat.map(m => `<p><b>${esc(m[0])}</b> <span class="meta">${m[1]}</span><br>${esc(m[2])}</p>`).join("")}</div>` : d.body.map((p, i) => `<p>${i === 0 ? "<b>" + esc(p) + "</b>" : esc(p)}</p>`).join("");
+    return `<div class="task"><p class="tag">Read in Daily Life · ${k + 1} de 3</p><div class="two"><div class="passage"><h4>${esc(d.title)}</h4>${txt}</div><div>${d.qs.map((q, i) => mcq(`rd${k}-${i}`, q, ++n)).join("")}</div></div></div>`;
+  }).join("");
+  const a = READ.acad;
+  const acad = `<div class="task"><p class="tag">Read an Academic Passage</p><div class="two"><div class="passage"><h4>${esc(a.title)}</h4>${a.paras.map(p => `<p>${esc(p)}</p>`).join("")}</div><div>${a.qs.map((q, i) => mcq(`ra-${i}`, q, ++n)).join("")}</div></div></div>`;
+  v.innerHTML = `<h2>Reading</h2><p class="lead">32 ítems: 20 huecos de Complete the Words, 7 preguntas de textos cotidianos y 5 de un texto académico. Tiempo: 20 minutos.</p>
+  <div class="row" id="r-start"><button class="btn pri" id="r-go">Empezar Reading (20:00)</button></div>
+  <div id="r-body" class="hidden">${ctw}${daily}${acad}<div class="row"><button class="btn pri" id="r-end">Terminar y calificar Reading</button></div><div id="r-res"></div></div>`;
+  $("#r-go").onclick = () => { S.r.started = true; $("#r-start").classList.add("hidden"); $("#r-body").classList.remove("hidden"); startTimer("Reading", 20 * 60, () => { if (S.mode === "exam") gradeReading(); else $("#r-res").innerHTML = `<p class="warn">Se acabaron los 20 minutos. Puedes seguir porque estás en modo práctica.</p>`; }); };
+  $("#r-end").onclick = gradeReading;
+}
+function gradeReading() {
+  if (S.r.done) return; S.r.done = true; if (timer && timer.label === "Reading") stopTimer();
+  const v = $("#v-reading"); let ok = 0, tot = 0;
+  v.querySelectorAll(".ctw input").forEach(i => { tot++; i.disabled = true; const good = i.value.trim().toLowerCase() === i.dataset.ans.toLowerCase(); if (good) { ok++; i.classList.add("right"); } else { i.classList.add("wrong"); i.insertAdjacentHTML("afterend", `<span class="fix">${esc(i.dataset.ans)}</span>`); } });
+  READ.daily.forEach((d, k) => d.qs.forEach((q, i) => { tot++; ok += gradeMcq(v, `rd${k}-${i}`, q); }));
+  READ.acad.qs.forEach((q, i) => { tot++; ok += gradeMcq(v, `ra-${i}`, q); });
+  S.r.raw = ok; const b = band(ok / tot); hist("Reading", b);
+  $("#r-end").disabled = true;
+  $("#r-res").innerHTML = `<div class="fb"><div class="score"><span class="big">${b.toFixed(1)}</span><div><b>${ok} de ${tot} correctas</b><br><span class="meta">Banda estimada · nivel ${cefr(b)}</span></div></div><p class="note" style="margin-top:12px">Revisa arriba: en verde la respuesta correcta y debajo de cada pregunta la explicación.</p><div class="row"><a class="btn pri" href="#listening" style="text-decoration:none;display:inline-flex;align-items:center">Seguir con Listening</a><button class="btn" id="r-again">Repetir Reading</button></div></div>`;
+  $("#r-again").onclick = () => { S.r = { started: false, done: false, raw: 0 }; renderReading(); tabsDots(); };
+  tabsDots();
+}
+
+/* ---------- LISTENING ---------- */
+function renderListening() {
+  const v = $("#v-listening"); let n = 0;
+  const tr = (id, lines) => `<div class="trans hidden" id="tr-${id}">${lines.map(([w, t]) => `<p style="margin:0 0 6px">${w === "W" ? "<b>Woman:</b> " : w === "M" ? "<b>Man:</b> " : ""}${esc(t)}</p>`).join("")}</div>`;
+  const cr = LIST.cr.map((q, i) => `<div class="task"><p class="tag">Listen and Choose a Response · ${i + 1} de 8</p>${audioBtn("cr" + i)}${tr("cr" + i, [["N", q.t]])}${mcq("lc" + i, { q: "Choose the best response.", o: q.o, e: q.e }, ++n)}</div>`).join("");
+  const conv = LIST.conv.map((c, k) => `<div class="task"><p class="tag">Listen to a Conversation · ${k + 1} de 2</p>${audioBtn("cv" + k)}${tr("cv" + k, c.lines)}${c.qs.map((q, i) => mcq(`lv${k}-${i}`, q, ++n)).join("")}</div>`).join("");
+  const ann = `<div class="task"><p class="tag">Listen to an Announcement</p>${audioBtn("an")}${tr("an", LIST.ann.lines)}${LIST.ann.qs.map((q, i) => mcq(`la-${i}`, q, ++n)).join("")}</div>`;
+  const talk = `<div class="task"><p class="tag">Listen to an Academic Talk (psychology)</p><p class="note">Toma notas mientras escuchas: ideas principales a la izquierda, ejemplos a la derecha.</p>${audioBtn("tk")}${tr("tk", LIST.talk.lines)}${LIST.talk.qs.map((q, i) => mcq(`lt-${i}`, q, ++n)).join("")}</div>`;
+  v.innerHTML = `<h2>Listening</h2><p class="lead">18 ítems. Usa audífonos. En modo examen cada audio suena una sola vez; las preguntas de cada audio aparecen junto a él. Tiempo: 15 minutos.</p>
+  <div class="row" id="l-start"><button class="btn pri" id="l-go">Empezar Listening (15:00)</button></div>
+  <div id="l-body" class="hidden">${cr}${conv}${ann}${talk}<div class="row"><button class="btn pri" id="l-end">Terminar y calificar Listening</button></div><div id="l-res"></div></div>`;
+  $("#l-go").onclick = () => { S.l.started = true; $("#l-start").classList.add("hidden"); $("#l-body").classList.remove("hidden"); startTimer("Listening", 15 * 60, () => { if (S.mode === "exam") gradeListening(); else $("#l-res").innerHTML = `<p class="warn">Se acabaron los 15 minutos. Puedes seguir porque estás en modo práctica.</p>`; }); };
+  $("#l-end").onclick = gradeListening;
+  const src = id => id.startsWith("cr") ? [["N", LIST.cr[+id.slice(2)].t]] : id.startsWith("cv") ? LIST.conv[+id.slice(2)].lines : id === "an" ? LIST.ann.lines : LIST.talk.lines;
+  v.querySelectorAll("[data-play]").forEach(b => b.onclick = () => { const id = b.dataset.play; play(id, src(id)); });
+}
+function gradeListening() {
+  if (S.l.done) return; S.l.done = true; if (timer && timer.label === "Listening") stopTimer();
+  const v = $("#v-listening"); let ok = 0, tot = 0;
+  LIST.cr.forEach((q, i) => { tot++; ok += gradeMcq(v, "lc" + i, { a: q.a }); });
+  LIST.conv.forEach((c, k) => c.qs.forEach((q, i) => { tot++; ok += gradeMcq(v, `lv${k}-${i}`, q); }));
+  LIST.ann.qs.forEach((q, i) => { tot++; ok += gradeMcq(v, `la-${i}`, q); });
+  LIST.talk.qs.forEach((q, i) => { tot++; ok += gradeMcq(v, `lt-${i}`, q); });
+  v.querySelectorAll(".trans").forEach(t => t.classList.remove("hidden"));
+  v.querySelectorAll("[data-play]").forEach(b => { b.disabled = false; b.textContent = "Escuchar de nuevo"; });
+  v.querySelectorAll("[data-tr]").forEach(b => b.classList.add("hidden"));
+  S.l.raw = ok; const b = band(ok / tot); hist("Listening", b); $("#l-end").disabled = true;
+  $("#l-res").innerHTML = `<div class="fb"><div class="score"><span class="big">${b.toFixed(1)}</span><div><b>${ok} de ${tot} correctas</b><br><span class="meta">Banda estimada · nivel ${cefr(b)}</span></div></div><p class="note" style="margin-top:12px">Ya puedes volver a escuchar cada audio y leer su transcripción para entender qué se te escapó.</p><div class="row"><a class="btn pri" href="#writing" style="text-decoration:none;display:inline-flex;align-items:center">Seguir con Writing</a><button class="btn" id="l-again">Repetir Listening</button></div></div>`;
+  $("#l-again").onclick = () => { S.l = { started: false, done: false, raw: 0 }; S.played = {}; renderListening(); tabsDots(); };
+  tabsDots();
+}
+
+/* ---------- WRITING ---------- */
+function renderWriting() {
+  const v = $("#v-writing");
+  v.innerHTML = `<h2>Writing</h2><p class="lead">Tres tareas, como en el examen real. Build a Sentence vale la mitad del puntaje crudo (10 de 20), así que no la subestimes. Para el email y la discusión no hay corrector ortográfico, igual que en el examen.</p>
+  <div class="task"><p class="tag">Tarea 1 · Build a Sentence · 10 ítems · 6 min</p><p>Ordena las piezas para formar una respuesta gramatical a cada frase. Toca una pieza para ponerla o quitarla.</p>
+    <div class="row" id="b-start"><button class="btn pri" id="b-go">Empezar Build a Sentence (6:00)</button></div><div id="b-body" class="hidden"></div></div>
+  <div class="task" id="t-email"></div>
+  <div class="task" id="t-disc"></div>`;
+  $("#b-go").onclick = () => { S.w.basStarted = true; $("#b-start").classList.add("hidden"); $("#b-body").classList.remove("hidden"); renderBas(); startTimer("Build a Sentence", 6 * 60, () => { if (S.mode === "exam") gradeBas(); else $("#b-res").innerHTML = `<p class="warn">Se acabaron los 6 minutos.</p>`; }); };
+  if (S.w.basStarted) { $("#b-start").classList.add("hidden"); $("#b-body").classList.remove("hidden"); renderBas(); }
+  renderTask("e"); renderTask("d");
+}
+function renderBas() {
+  const body = $("#b-body");
+  body.innerHTML = BAS.map((it, k) => { const order = shuf(it.p, k + 3); const used = S.w.bas[k];
+    return `<div class="bas" id="bas${k}"><p class="ctx"><b>${k + 1}.</b> “${esc(it.c)}”</p><div class="line" aria-label="Tu respuesta">${used.map(i => `<button class="chip" data-k="${k}" data-i="${i}" data-in="1">${esc(it.p[i])}</button>`).join("")}${used.length ? `<span class="meta">${it.end}</span>` : `<span class="meta">Tu respuesta aparece aquí</span>`}</div><div class="bank">${order.filter(i => !used.includes(i)).map(i => `<button class="chip" data-k="${k}" data-i="${i}">${esc(it.p[i])}</button>`).join("")}</div><div class="exp hidden"></div></div>`; }).join("") +
+    `<div class="row"><button class="btn pri" id="b-end">Terminar y calificar Build a Sentence</button></div><div id="b-res"></div>`;
+  body.onclick = e => { const c = e.target.closest(".chip"); if (!c || S.w.basDone) return; const k = +c.dataset.k, i = +c.dataset.i, arr = S.w.bas[k];
+    if (c.dataset.in) arr.splice(arr.indexOf(i), 1); else arr.push(i); renderBas(); const again = $(`#bas${k} .chip`); if (again) again.focus(); };
+  $("#b-end").onclick = gradeBas;
+  if (S.w.basDone) showBas();
+}
+function gradeBas() {
+  if (S.w.basDone) return; S.w.basDone = true; if (timer && timer.label === "Build a Sentence") stopTimer();
+  S.w.basRaw = BAS.reduce((s, it, k) => s + (basOk(k) ? 1 : 0), 0); renderBas();
+}
+function basOk(k) { const it = BAS[k], got = norm(S.w.bas[k].map(i => it.p[i]).join(" ")); return got === norm(it.p.join(" ")) || (it.alt || []).some(a => norm(a) === got); }
+function showBas() {
+  BAS.forEach((it, k) => { const box = $("#bas" + k), ok = basOk(k); box.classList.add(ok ? "right" : "wrong"); const ex = box.querySelector(".exp"); ex.classList.remove("hidden");
+    const s = it.p.join(" ").replace(/^./, c => c.toUpperCase()) + it.end; ex.textContent = ok ? "Correcta." : "Correcta: " + s; });
+  $("#b-end").disabled = true;
+  $("#b-res").innerHTML = `<div class="fb"><b>${S.w.basRaw} de 10 correctas.</b> <span class="meta">Cada ítem vale 1 punto del crudo de Writing (sobre 20).</span><div class="row"><button class="btn" id="b-again">Repetir Build a Sentence</button></div></div>`;
+  $("#b-again").onclick = () => { S.w.basDone = false; S.w.basRaw = null; S.w.bas = BAS.map(() => []); renderBas(); tabsDots(); };
+  tabsDots();
+}
+function promptHtml(kind, i) {
+  if (kind === "e") { const p = EMAILS[i]; return `<div class="prompt"><p>${esc(p.sit)}</p><p><b>${esc(p.task)}</b> In your email, do the following:</p><ul>${p.b.map(b => `<li>${esc(b)}</li>`).join("")}</ul><p class="note" style="margin:10px 0 0">Write as much as you can and in complete sentences.</p></div>`; }
+  const p = DISCS[i]; return `<div class="prompt"><p class="note" style="margin:0 0 6px">Your professor is teaching a class. Write a post responding to the professor's question. In your response, express and support your opinion and make a contribution to the discussion. An effective response will contain at least 100 words.</p><div class="post"><b>${esc(p.prof)}</b>${esc(p.pq)}</div>${p.s.map(s => `<div class="post"><b>${esc(s[0])}</b>${esc(s[1])}</div>`).join("")}</div>`;
+}
+function renderTask(kind) {
+  const T = S.w[kind], isE = kind === "e", box = $(isE ? "#t-email" : "#t-disc"), mins = isE ? 7 : 10, bank = isE ? EMAILS : DISCS;
+  box.innerHTML = `<p class="tag">Tarea ${isE ? 2 : 3} · ${isE ? "Write an Email" : "Write for an Academic Discussion"} · ${mins} min</p>
+  <div class="row"><label for="${kind}-sel" class="meta">Tema</label><select id="${kind}-sel" ${T.on ? "disabled" : ""}>${bank.map((b, i) => `<option value="${i}" ${i === T.i ? "selected" : ""}>Tema ${i + 1}${isE ? " · para " + esc(b.to) : " · " + esc(b.prof)}</option>`).join("")}</select></div>
+  ${promptHtml(kind, T.i)}
+  <div class="row"><button class="btn pri" id="${kind}-go" ${T.on || T.done ? "disabled" : ""}>Empezar (${mins}:00)</button><span class="tclock" id="${kind}-clk">${mins}:00</span><span class="meta">Palabras: <span class="wc" id="${kind}-wc">${words(T.text)}</span> · meta ${isE ? "100–130" : "120–150"}</span></div>
+  <textarea id="${kind}-ta" spellcheck="false" autocorrect="off" autocapitalize="sentences" placeholder="${T.on ? "" : "Pulsa Empezar para activar el cuadro y el cronómetro."}" ${T.on ? "" : "disabled"}>${esc(T.text)}</textarea>
+  <div class="row"><button class="btn" id="${kind}-end" ${T.on ? "" : "disabled"}>Terminar</button><button class="btn pri ${T.done ? "" : "hidden"}" id="${kind}-ai">Corregir con Claude</button><button class="btn ${T.done ? "" : "hidden"}" id="${kind}-new">Intentar otro tema</button></div>
+  <div id="${kind}-fb"></div>`;
+  $(`#${kind}-sel`).onchange = e => { T.i = +e.target.value; T.text = ""; T.done = false; T.score = null; renderTask(kind); };
+  const ta = $(`#${kind}-ta`);
+  ta.oninput = () => { T.text = ta.value; $(`#${kind}-wc`).textContent = words(ta.value); };
+  $(`#${kind}-go`).onclick = () => { T.on = true; T.done = false; T.score = null; renderTask(kind); $(`#${kind}-ta`).focus();
+    startTimer(isE ? "Email" : "Discusión", mins * 60, () => finishTask(kind, true), $(`#${kind}-clk`)); };
+  $(`#${kind}-end`).onclick = () => finishTask(kind, false);
+  $(`#${kind}-ai`).onclick = () => feedback(kind);
+  $(`#${kind}-new`).onclick = () => { T.i = (T.i + 1) % bank.length; T.text = ""; T.done = false; T.score = null; renderTask(kind); tabsDots(); };
+  if (T.done) selfOrAi(kind);
+}
+function finishTask(kind, timeout) {
+  const T = S.w[kind]; if (!T.on) return;
+  if (timeout && S.mode !== "exam") { $(`#${kind}-clk`).textContent = "0:00"; const f = $(`#${kind}-fb`); f.innerHTML = `<p class="warn">Se acabó el tiempo. En el examen real aquí se bloquearía el texto; termina tu idea y pulsa Terminar.</p>`; return; }
+  if (timer && (timer.label === "Email" || timer.label === "Discusión")) stopTimer();
+  T.on = false; T.done = true; renderTask(kind);
+  if (timeout) $(`#${kind}-fb`).insertAdjacentHTML("afterbegin", `<p class="warn">Se acabó el tiempo y tu texto quedó bloqueado, como en el examen.</p>`);
+}
+function selfOrAi(kind) {
+  const T = S.w[kind];
+  if (!sample) { $(`#${kind}-ai`).classList.add("hidden"); selfScore(kind); }
+  if (T.fb) drawFb(kind, T.fb);
+}
+function selfScore(kind) {
+  const T = S.w[kind], f = $(`#${kind}-fb`);
+  const crit = kind === "e" ? ["Cubrí los tres puntos, cada uno con 2+ oraciones", "Saludo, cierre y tono adecuados al destinatario", "Pocos errores de gramática y vocabulario", "Ortografía, puntuación y mayúsculas cuidadas", "Escribí 100+ palabras"] : ["Di mi opinión en la primera oración", "Mencioné a un compañero y aporté algo nuevo", "Di una razón con un ejemplo concreto", "Usé estructuras variadas con pocos errores", "Escribí 100+ palabras"];
+  f.insertAdjacentHTML("beforeend", `<div class="fb"><b>Autoevaluación</b><p class="note">La corrección automática no está disponible aquí. Marca lo que cumpliste y se calcula una nota aproximada.</p>${crit.map((c, i) => `<label class="opt"><input type="checkbox" data-c="${i}"><span>${c}</span></label>`).join("")}<p>Nota estimada: <b id="${kind}-self">${T.score ?? 0}</b> / 5</p></div>`);
+  f.querySelectorAll("[data-c]").forEach(cb => cb.onchange = () => { T.score = f.querySelectorAll("[data-c]:checked").length; $(`#${kind}-self`).textContent = T.score; tabsDots(); });
+}
+async function feedback(kind) {
+  const T = S.w[kind], f = $(`#${kind}-fb`), btn = $(`#${kind}-ai`);
+  if (words(T.text) < 5) { f.innerHTML = `<p class="warn">Escribe al menos unas frases para poder corregir.</p>`; return; }
+  btn.disabled = true; f.innerHTML = `<p class="note">Corrigiendo con la rúbrica del TOEFL… (10–30 s)</p>`;
+  const isE = kind === "e";
+  const task = isE ? (() => { const p = EMAILS[T.i]; return `WRITE AN EMAIL task (7 minutes). Situation: ${p.sit} ${p.task} Required points: 1) ${p.b[0]} 2) ${p.b[1]} 3) ${p.b[2]}`; })()
+    : (() => { const p = DISCS[T.i]; return `WRITE FOR AN ACADEMIC DISCUSSION task (10 minutes, at least 100 words recommended). Professor (${p.prof}): ${p.pq} Student ${p.s[0][0]}: ${p.s[0][1]} Student ${p.s[1][0]}: ${p.s[1][1]}`; })();
+  const crit = isE ? "achieving the communicative purpose and covering ALL three required points with elaboration; social conventions and tone suited to the recipient; range and accuracy of grammar and vocabulary; mechanics (spelling, punctuation, capitalization). Content and tone weigh more than grammar; a missing point lowers the score a lot."
+    : "relevance and a clearly stated opinion; elaboration with specific reasons and examples; engagement with the classmates' posts by adding something new; variety of syntax and precise vocabulary; accuracy.";
+  const prompt = `You are an experienced, strict but encouraging TOEFL iBT rater using the 2026 format. Score the response below on the official 0-5 scale for this task. Criteria: ${crit}
+The writer is a Spanish-speaking university student preparing for the TOEFL; Writing is their weakest section.
+Reply ONLY with valid JSON (no markdown fences) in this exact shape:
+{"score": <integer 0-5>, "resumen": "<2 frases en español: nivel actual y lo que más baja la nota>", "criterios": [{"nombre": "<criterio en español>", "nota": "<comentario breve en español>"}], "errores": [{"original": "<fragmento exacto del texto>", "correccion": "<versión corregida en inglés>", "explicacion": "<regla breve en español>"}], "version_mejorada": "<the same response rewritten at a score-5 level in English, keeping the writer's ideas, ${isE ? "110-140" : "130-160"} words>", "consejo": "<un consejo concreto y accionable en español para la próxima vez>"}
+Give exactly 4 criterios. List up to 8 errores, most important first; if a required element is missing, say so in resumen.
+TASK: ${task}
+RESPONSE (${words(T.text)} words):
+"""${T.text}"""`;
+  try {
+    const r = await sample(prompt, { modelTier: "default" });
+    const j = parseJSON(r.text); T.fb = j; T.score = Math.max(0, Math.min(5, Math.round(+j.score || 0)));
+    hist(isE ? "Writing · email" : "Writing · discusión", T.score); drawFb(kind, j); tabsDots();
+  } catch (e) {
+    btn.disabled = false;
+    if (e && e.code === "not_granted") { btn.classList.add("hidden"); f.innerHTML = ""; selfScore(kind); }
+    else if (e && e.code === "rate_limited") f.innerHTML = `<p class="warn">Demasiadas solicitudes seguidas. Espera un minuto e intenta de nuevo.</p>`;
+    else f.innerHTML = `<p class="warn">No se pudo obtener la corrección. Intenta otra vez.</p>`;
+  }
+}
+function drawFb(kind, j) {
+  const f = $(`#${kind}-fb`), T = S.w[kind];
+  f.innerHTML = `<div class="fb"><div class="score"><span class="big">${T.score}<span class="meta" style="font-size:20px"> / 5</span></span><div id="${kind}-res"></div></div>
+  <h3>Criterios</h3><div class="scroll"><table><thead><tr><th>Criterio</th><th>Comentario</th></tr></thead><tbody id="${kind}-crit"></tbody></table></div>
+  <h3>Errores corregidos</h3><div class="scroll"><table><thead><tr><th>Escribiste</th><th>Mejor así</th><th>Por qué</th></tr></thead><tbody id="${kind}-err"></tbody></table></div>
+  <h3>Versión mejorada</h3><div class="improved" id="${kind}-imp"></div>
+  <h3>Para la próxima</h3><p id="${kind}-tip"></p><p class="note">Copia los errores en tu cuaderno de errores y reescribe tu texto sin mirar el original.</p></div>`;
+  $(`#${kind}-res`).textContent = j.resumen || "";
+  const cb = $(`#${kind}-crit`); (j.criterios || []).forEach(c => { const tr = cb.insertRow(); tr.insertCell().textContent = c.nombre || ""; tr.insertCell().textContent = c.nota || ""; });
+  const eb = $(`#${kind}-err`); const errs = j.errores || [];
+  if (!errs.length) { const tr = eb.insertRow(), td = tr.insertCell(); td.colSpan = 3; td.textContent = "Sin errores importantes."; }
+  errs.forEach(x => { const tr = eb.insertRow(); const a = tr.insertCell(); a.className = "bad"; a.textContent = x.original || ""; const b = tr.insertCell(); b.className = "ok"; b.textContent = x.correccion || ""; tr.insertCell().textContent = x.explicacion || ""; });
+  $(`#${kind}-imp`).textContent = j.version_mejorada || ""; $(`#${kind}-tip`).textContent = j.consejo || "";
+}
+
+/* ---------- SPEAKING ---------- */
+let rec = null, finalTxt = "", partTxt = "";
+function renderSpeaking() {
+  const v = $("#v-speaking");
+  v.innerHTML = `<h2>Speaking</h2><p class="lead">En el examen no hay tiempo de preparación y la grabación empieza sola. Aquí pulsas «Repetir ahora» o «Responder» apenas termine el audio. ${dict ? "Tu voz se transcribe para calificar." : "Este navegador no permite transcribir tu voz: habla en voz alta con el cronómetro y califícate con la guía."}</p>
+  <div class="task"><p class="tag">Tarea 1 · Listen and Repeat · 7 frases</p><div class="prompt"><p style="margin:0">${esc(LR.sc)}</p></div>
+  ${LR.s.map((s, i) => `<div class="lr" id="lr${i}"><span class="n">${i + 1}</span><div>${audioBtn("lr" + i, "Escuchar frase")}<div class="row" style="margin:0"><button class="btn" data-rec="lr${i}" disabled>Repetir ahora (${LR.t[i]} s)</button><span class="tclock" id="lrc${i}"></span></div><p class="live" id="lrl${i}"></p><div id="lrr${i}"></div></div></div>`).join("")}</div>
+  <div class="task"><p class="tag">Tarea 2 · Take an Interview · 4 preguntas · 45 s</p><div class="prompt"><p style="margin:0">${esc(IV.sc)}</p></div>
+  ${IV.q.map((q, i) => `<div class="lr" id="iv${i}"><span class="n">${i + 1}</span><div>${audioBtn("iv" + i, "Escuchar pregunta")}<div class="row" style="margin:0"><button class="btn" data-rec="iv${i}" disabled>Responder (45 s)</button><span class="tclock" id="ivc${i}"></span></div><p class="live" id="ivl${i}"></p><div id="ivr${i}"></div></div></div>`).join("")}
+  <div class="row"><button class="btn pri" id="iv-ai" ${sample ? "" : "disabled"}>Evaluar mis respuestas de entrevista</button></div><div id="iv-fb"></div></div>
+  <div class="card zone" style="margin-top:20px"><b>Estructura para 45 s:</b> respuesta directa → razón o detalle → ejemplo concreto → cierre. Unas 90–110 palabras.</div>`;
+  v.querySelectorAll("[data-play]").forEach(b => b.onclick = () => { const id = b.dataset.play, lr = id.startsWith("lr"), i = +id.slice(2);
+    if (rec) return; play(id, [[lr ? "W" : "N", lr ? LR.s[i] : IV.q[i]]], () => { $(`[data-rec="${id}"]`).disabled = false; if (!lr) $(`#ivl${i}`).textContent = S.mode === "exam" ? "" : IV.q[i]; }); });
+  v.querySelectorAll("[data-rec]").forEach(b => b.onclick = () => startRec(b.dataset.rec, b));
+  $("#iv-ai").onclick = ivFeedback;
+  S.s.lr.forEach((x, i) => { if (x.score != null) showLr(i); });
+  S.s.iv.forEach((x, i) => { if (x.score != null || x.text) showIv(i); });
+}
+function startRec(id, btn) {
+  if (rec) return; const lr = id.startsWith("lr"), i = +id.slice(2), secs = lr ? LR.t[i] : 45;
+  finalTxt = ""; partTxt = ""; rec = { id, lr, i }; btn.disabled = true;
+  if (dict) { try { dict.start().catch(e => { if (rec && rec.id === id) { rec.fail = e && e.code; } }); } catch (e) { rec.fail = "error"; } }
+  $(`#${lr ? "lrl" : "ivl"}${i}`).textContent = dict ? "Grabando… habla ahora." : "Habla ahora en voz alta.";
+  startTimer(lr ? "Repetir frase" : "Entrevista", secs, () => stopRec(), $(`#${lr ? "lrc" : "ivc"}${i}`));
+}
+async function stopRec() {
+  const r = rec; if (!r) return;
+  if (dict && !r.fail) { try { await dict.stop(); } catch (e) {} }
+  rec = null; const said = (finalTxt || partTxt).trim(); const live = $(`#${r.lr ? "lrl" : "ivl"}${r.i}`); live.textContent = "";
+  if (r.lr) { const x = S.s.lr[r.i]; x.text = said; x.score = dict && !r.fail ? lrScore(LR.s[r.i], said) : null; showLr(r.i); }
+  else { S.s.iv[r.i].text = said; S.s.iv[r.i].fb = null; showIv(r.i); }
+  if (S.mode !== "exam") { const b = $(`[data-rec="${r.id}"]`); if (b) b.disabled = false; }
+  tabsDots();
+}
+function showLr(i) {
+  const x = S.s.lr[i], box = $(`#lrr${i}`);
+  box.innerHTML = `<p class="meta" style="margin:4px 0">Original: <b></b></p>${x.score != null ? `<p class="meta" style="margin:4px 0">Se entendió: <i></i></p><p style="margin:4px 0">Puntaje estimado: <b>${x.score} / 5</b></p>` : `<p style="margin:4px 0"><label class="meta" for="lrs${i}">¿Cómo te fue? </label><select id="lrs${i}"><option value="">Elegir</option><option value="5">5 · idéntica</option><option value="4">4 · cambio mínimo</option><option value="3">3 · faltó una parte</option><option value="2">2 · faltó mucho</option><option value="1">1 · casi nada</option><option value="0">0 · nada</option></select></p>`}`;
+  box.querySelector("b").textContent = LR.s[i];
+  const it = box.querySelector("i"); if (it) it.textContent = x.text || "(no se captó audio)";
+  const sel = box.querySelector("select"); if (sel) { if (x.self != null) sel.value = x.self; sel.onchange = () => { x.score = sel.value === "" ? null : +sel.value; x.self = sel.value; tabsDots(); }; }
+}
+function showIv(i) {
+  const x = S.s.iv[i], box = $(`#ivr${i}`);
+  box.innerHTML = dict ? `<p class="meta" style="margin:4px 0">Transcripción (${words(x.text)} palabras):</p><p class="trans"></p>` : `<p style="margin:4px 0"><label class="meta" for="ivs${i}">Autoevaluación 0–5 </label><select id="ivs${i}"><option value="">Elegir</option>${[5, 4, 3, 2, 1, 0].map(n => `<option value="${n}" ${x.score === n ? "selected" : ""}>${n}</option>`).join("")}</select></p><p class="note">5 = respuesta completa con ejemplo, ritmo fluido y pocos errores.</p>`;
+  const t = box.querySelector(".trans"); if (t) t.textContent = x.text || "(no se captó audio)";
+  const sel = box.querySelector("select"); if (sel) sel.onchange = () => { x.score = sel.value === "" ? null : +sel.value; tabsDots(); };
+  if (x.fb) { const d = document.createElement("div"); d.className = "fb"; d.innerHTML = `<b>${x.score} / 5</b> <span></span><p class="meta" style="margin:8px 0 4px">Una respuesta de nivel alto:</p><div class="improved"></div>`; d.querySelector("span").textContent = x.fb.comentario || ""; d.querySelector(".improved").textContent = x.fb.mejor_respuesta || ""; box.appendChild(d); }
+}
+async function ivFeedback() {
+  const f = $("#iv-fb"), b = $("#iv-ai"); const done = S.s.iv.filter(x => x.text).length;
+  if (!done) { f.innerHTML = `<p class="warn">Primero responde al menos una pregunta.</p>`; return; }
+  b.disabled = true; f.innerHTML = `<p class="note">Evaluando… (10–30 s)</p>`;
+  const prompt = `You are an experienced TOEFL iBT Speaking rater (2026 format, "Take an Interview" task, 45 seconds per answer, scored 0-5 on elaboration, pace, pronunciation and intonation, grammar and vocabulary). The texts below are automatic speech-recognition transcripts of a Spanish-speaking student, so ignore punctuation and capitalization and allow for small recognition errors. You cannot judge pronunciation from text, so base the score on elaboration, coherence, grammar and vocabulary, and on length (a full 45-second answer is about 90-110 words).
+Reply ONLY with valid JSON (no markdown fences): {"respuestas": [{"score": <integer 0-5, or null if empty>, "comentario": "<1-2 frases en español con lo más importante a mejorar>", "mejor_respuesta": "<a model 45-second answer in natural spoken English that keeps the student's ideas, 90-110 words>"}], "consejo": "<un consejo general en español>"} with exactly 4 items in order.
+${IV.q.map((q, i) => `Q${i + 1}: ${q}\nA${i + 1}: """${S.s.iv[i].text || ""}"""`).join("\n")}`;
+  try {
+    const r = await sample(prompt, { modelTier: "default" }); const j = parseJSON(r.text);
+    (j.respuestas || []).forEach((x, i) => { if (!S.s.iv[i]) return; if (S.s.iv[i].text && x.score != null) { S.s.iv[i].score = Math.max(0, Math.min(5, Math.round(+x.score))); S.s.iv[i].fb = x; } showIv(i); });
+    f.innerHTML = `<div class="fb"><b>Consejo general:</b> <span></span></div>`; f.querySelector("span").textContent = j.consejo || "";
+    tabsDots();
+  } catch (e) {
+    if (e && e.code === "rate_limited") f.innerHTML = `<p class="warn">Demasiadas solicitudes seguidas. Espera un minuto.</p>`;
+    else if (e && e.code === "not_granted") f.innerHTML = `<p class="note">La evaluación automática no está permitida aquí.</p>`;
+    else f.innerHTML = `<p class="warn">No se pudo evaluar. Intenta otra vez.</p>`;
+  }
+  b.disabled = false;
+}
+
+/* ---------- RESULTADOS ---------- */
+function results() {
+  const v = $("#v-resultados");
+  const w = S.w, wDone = w.basRaw != null && w.e.score != null && w.d.score != null;
+  const lrDone = S.s.lr.every(x => x.score != null), ivDone = S.s.iv.every(x => x.score != null);
+  const lrSum = S.s.lr.reduce((s, x) => s + (x.score || 0), 0), ivSum = S.s.iv.reduce((s, x) => s + (x.score || 0), 0);
+  const rows = [
+    ["Reading", S.r.done ? `${S.r.raw} / 32` : "pendiente", S.r.done ? band(S.r.raw / 32) : null],
+    ["Listening", S.l.done ? `${S.l.raw} / 18` : "pendiente", S.l.done ? band(S.l.raw / 18) : null],
+    ["Writing", `${w.basRaw ?? "–"} + ${w.e.score ?? "–"} + ${w.d.score ?? "–"} / 20`, wDone ? band((w.basRaw + w.e.score + w.d.score) / 20) : null],
+    ["Speaking", `${lrDone ? lrSum : "–"} + ${ivDone ? ivSum : "–"} / 55`, lrDone && ivDone ? band((lrSum + ivSum) / 55) : null]
+  ];
+  const all = rows.every(r => r[2] != null), avg = all ? Math.round((rows.reduce((s, r) => s + r[2], 0) / 4) * 2) / 2 : null;
+  if (all && !S.saved) { S.saved = true; hist("Total", avg); }
+  const h = getHist();
+  v.innerHTML = `<h2>${all ? `Tu banda estimada: ${avg.toFixed(1)} (${cefr(avg)})` : "Resultados"}</h2><p class="lead">${all ? "Promedio de las cuatro secciones, redondeado a 0.5, como en el examen real." : "Completa las cuatro secciones para ver tu banda total. Mientras tanto, aquí está lo que llevas."}</p>
+  <div class="bands">${rows.map(r => `<div class="card ${r[0] === "Writing" ? "zone" : ""}"><b>${r[0]}</b><div class="big">${r[2] != null ? r[2].toFixed(1) : "–"}</div><div class="meta">${r[2] != null ? "Nivel " + cefr(r[2]) + " · " : ""}crudo ${r[1]}</div></div>`).join("")}</div>
+  <p class="note">Writing = Build a Sentence (0–10) + email (0–5) + discusión (0–5). Speaking = Listen and Repeat (0–35) + entrevista (0–20). Estimaciones orientativas, no puntajes oficiales.</p>
+  <h3>Historial en este navegador</h3>${h.length ? `<div class="scroll"><table><thead><tr><th>Fecha</th><th>Sección</th><th style="text-align:right">Puntaje</th></tr></thead><tbody>${h.slice(0, 15).map(x => `<tr><td>${esc(x.d)}</td><td>${esc(x.s)}</td><td class="n">${esc(x.s.startsWith("Writing ·") ? x.b + " / 5" : Number(x.b).toFixed(1))}</td></tr>`).join("")}</tbody></table></div>` : `<p class="note">Aún no hay intentos guardados.</p>`}`;
+}
+
+/* ---------- navegación y modo ---------- */
+const VIEWS = ["inicio", "reading", "listening", "writing", "speaking", "resultados"];
+function show() {
+  const h = location.hash.slice(1), cur = VIEWS.includes(h) ? h : "inicio";
+  VIEWS.forEach(x => $("#v-" + x).classList.toggle("hidden", x !== cur));
+  document.querySelectorAll("#tabs a").forEach(a => { if (a.dataset.v === cur) a.setAttribute("aria-current", "page"); else a.removeAttribute("aria-current"); });
+  if (cur === "resultados") results();
+  window.scrollTo(0, 0);
+}
+function tabsDots() {
+  const done = { reading: S.r.done, listening: S.l.done, writing: S.w.basRaw != null && S.w.e.score != null && S.w.d.score != null, speaking: S.s.lr.every(x => x.score != null) && S.s.iv.every(x => x.score != null) };
+  document.querySelectorAll("#tabs a").forEach(a => { const d = a.querySelector(".dot"); if (done[a.dataset.v] && !d) a.insertAdjacentHTML("beforeend", '<span class="dot" title="Completada"></span>'); if (!done[a.dataset.v] && d) d.remove(); });
+}
+function setMode(m) { S.mode = m; $("#m-exam").setAttribute("aria-pressed", m === "exam"); $("#m-prac").setAttribute("aria-pressed", m === "prac"); }
+$("#m-exam").onclick = () => setMode("exam");
+$("#m-prac").onclick = () => setMode("prac");
+window.addEventListener("hashchange", show);
+
+renderReading(); renderListening(); renderWriting(); renderSpeaking(); show();
+$("#capAudio").textContent = "Audio: " + (window.speechSynthesis ? "voz del navegador (se mejora si la voz de Claude está disponible)." : "comprobando…");
+$("#capMic").textContent = "Micrófono para Speaking: comprobando…";
+$("#capAI").textContent = "Corrección automática: comprobando…";
+
+if (window.claude && window.claude.use) {
+  window.claude.use("tts").then(t => { if (t) { tts = t; $("#capAudio").textContent = "Audio: voz de Claude lista. Usa audífonos."; } else $("#capAudio").textContent = window.speechSynthesis ? "Audio: voz del navegador. Usa audífonos." : "Audio: no disponible en este navegador; verás las transcripciones."; }).catch(() => {});
+  window.claude.use("dictation").then(d => {
+    if (d) { dict = d; d.onFinal(({ text }) => { finalTxt += (finalTxt ? " " : "") + text; partTxt = ""; liveTxt(); }); d.onPartial(({ text }) => { partTxt = text; liveTxt(); }); $("#capMic").textContent = "Micrófono para Speaking: disponible (te pedirá permiso la primera vez)."; }
+    else $("#capMic").textContent = "Micrófono para Speaking: no disponible aquí. Podrás practicar con cronómetro y autoevaluarte.";
+    if (!S.s.lr.some(x => x.text) && !rec) renderSpeaking();
+  }).catch(() => {});
+  window.claude.use("sample").then(s => { if (s) { sample = s; $("#capAI").textContent = "Corrección automática: disponible para el email, la discusión y la entrevista."; } else $("#capAI").textContent = "Corrección automática: no disponible aquí. Usarás una autoevaluación guiada."; const b = $("#iv-ai"); if (b) b.disabled = !sample; }).catch(() => {});
+} else {
+  $("#capMic").textContent = "Micrófono para Speaking: no disponible aquí. Podrás practicar con cronómetro y autoevaluarte.";
+  $("#capAI").textContent = "Corrección automática: no disponible aquí. Usarás una autoevaluación guiada.";
+}
+function liveTxt() { if (!rec) return; const el = $(`#${rec.lr ? "lrl" : "ivl"}${rec.i}`); if (el) el.textContent = ((finalTxt + " " + partTxt).trim()) || "Grabando… habla ahora."; }
+}
+</script>
+</body>
+</html>
